@@ -67,3 +67,19 @@ describe('image resolver', () => {
     stop();
   });
 });
+
+describe('image resolver with import.meta URLs', () => {
+  it('maps a lerret:/ src to the project file', async () => {
+    const { startImageResolver } = await import('./embed-media.js');
+    const files = new Map([['.lerret/_brand/logo.png', new Uint8Array([137, 80, 78, 71])]]);
+    const root = document.createElement('div');
+    const stop = startImageResolver(() => files, root);
+    const img = document.createElement('img');
+    img.setAttribute('src', 'lerret:/.lerret/_brand/logo.png');
+    root.appendChild(img);
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    stop();
+  });
+});

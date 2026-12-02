@@ -12,9 +12,9 @@ import { bytesToDataUrl } from '../runtime/diagram-theme.js';
 
 const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
 
-/** `./a/../b/logo.png` → `b/logo.png` (drop `./` and leading `../`). */
+/** `./a/../b/logo.png` → `b/logo.png` (drop `./` and leading `../`); `lerret:/.lerret/x.png` → `.lerret/x.png`. */
 function tailOf(src) {
-  return src.split(/[?#]/)[0].split('/').filter((s) => s && s !== '.' && s !== '..').join('/');
+  return src.replace(/^lerret:/, '').split(/[?#]/)[0].split('/').filter((s) => s && s !== '.' && s !== '..').join('/');
 }
 
 /**

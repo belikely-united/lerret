@@ -47,6 +47,15 @@ const BUILTINS = {
 const REQUIRE_RE = /\brequire\(\s*(['"])([^'"\n]+)\1\s*\)/g;
 
 /**
+ * `import.meta` is a syntax error in a classic script, so each module gets its
+ * own object instead. Its `url` is `lerret:/<project path>`, so the guide's
+ * `new URL('../_brand/logo.png', import.meta.url)` gives a URL the image
+ * resolver (embed-media.js) maps back to the project file.
+ */
+const IMPORT_META_RE = /\bimport\.meta\b/g;
+const META_SCHEME = 'lerret:/';
+
+/**
  * A stand-in for the module service worker: the hosted runtime posts
  * `REGISTER_MODULE` messages to it, and the loader reads the code back.
  *
@@ -118,7 +127,8 @@ export function createInlineImporter({ store, fs, projectRoot, loadMermaid, exec
     seen.add(url);
     const esm = store.get(url);
     if (typeof esm !== 'string') throw new Error(`Module not found: ${url}`);
-    const { code } = transform(esm, { transforms: ['imports'], filePath: url });
+    // ponytail: a plain rewrite also hits "import.meta" inside strings/comments — harmless there.
+    const code = transform(esm, { transforms: ['imports'], filePath: url }).code.replace(IMPORT_META_RE, '__lerretImportMeta');
     const deps = [...new Set([...code.matchAll(REQUIRE_RE)].map((m) => m[2]))];
     const from = pathOf(url);
     for (const spec of deps) {
@@ -146,7 +156,7 @@ export function createInlineImporter({ store, fs, projectRoot, loadMermaid, exec
     const onError = (e) => { syntaxError = e.error || new Error(e.message); e.preventDefault?.(); };
     g.addEventListener?.('error', onError);
     try {
-      execute(`__lerretDefine(${JSON.stringify(url)}, function (require, module, exports) {\n${code}\n});\n//# sourceURL=lerret://${from}`);
+      execute(`__lerretDefine(${JSON.stringify(url)}, function (require, module, exports, __lerretImportMeta) {\n${code}\n});\n//# sourceURL=lerret://${from}`);
     } finally {
       g.removeEventListener?.('error', onError);
     }
@@ -176,7 +186,7 @@ export function createInlineImporter({ store, fs, projectRoot, loadMermaid, exec
       throw new Error(`Cannot import "${spec}" in the chat app.`);
     };
     try {
-      factory(require, module, module.exports);
+      factory(require, module, module.exports, { url: `${META_SCHEME}${from}` });
     } catch (err) {
       instances.delete(url);
       throw err;
