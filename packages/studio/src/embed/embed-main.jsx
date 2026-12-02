@@ -70,12 +70,22 @@ app.oncalltool = async ({ name, arguments: args = {} }) => {
   location.hash = `#${page.path}`;
   return { content: [{ type: 'text', text: `Showing ${page.name || page.path}.` }] };
 };
-// The folder this studio's own lerret_open returned. Wait briefly for it; an
-// older server (or a host that sends no result) falls back to its default.
+// The project this studio shows: the `folder` its lerret_open was called with
+// (the host sends the arguments as soon as the app opens), else the folder the
+// call returned. The result can take seconds (a permission prompt, a big
+// project), so don't fall back to the server's default before it arrives —
+// that default is another project. Only a host that sends neither falls back.
 let gotFolder;
 const folderReady = new Promise((r) => (gotFolder = r));
+let sawInput = false;
+app.addEventListener('toolinput', (p) => {
+  sawInput = true;
+  if (p?.arguments?.folder) gotFolder(p.arguments.folder);
+});
 app.addEventListener('toolresult', (res) => gotFolder(res?.structuredContent?.folder));
-setTimeout(() => gotFolder(undefined), 3000);
+setTimeout(() => !sawInput && gotFolder(undefined), 3000);
+// ponytail: last resort if the result never comes (the call failed or was denied).
+setTimeout(() => gotFolder(undefined), 60_000);
 const bridge = createEmbedBridge(app, () => folderReady);
 
 /** Path → content of every project file the app holds (images, fonts, diffing). */

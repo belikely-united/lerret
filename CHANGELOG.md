@@ -8,6 +8,11 @@ The published packages are [`@lerret/cli`](https://www.npmjs.com/package/@lerret
 
 ## [Unreleased]
 
+## @lerret/cli 0.5.9 — 2026-12-02
+
+### Fixed
+- **The in-chat studio shows the project you asked for.** The studio opens before `lerret_open` finishes, and it waited only 3 seconds for the result to learn which folder to show. When the call took longer (a permission prompt, a big project), it fell back to the server's default project, so asking for one project showed another. It now reads the folder from the call's arguments as soon as it opens, and waits for the result instead of guessing.
+
 ## @lerret/cli 0.5.8 — 2026-11-25
 
 ### Changed
