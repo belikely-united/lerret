@@ -41,6 +41,17 @@ describe('createInlineImporter', () => {
     expect(mod.info).toEqual({ hasReact: 'function', ink: '#111', logo: 'data:image/png;base64,iVBORw==', mermaid: 'mermaid' });
   });
 
+  it('gives each module an import.meta.url that resolves project-relative files', async () => {
+    const { store, importModule } = setup();
+    store.postMessage({
+      type: 'REGISTER_MODULE',
+      url: '/__lerret/asset/client-plan/overview.jsx?h=1',
+      code: "export const logo = new URL('../_brand/logo.png', import.meta.url).href;\nexport default () => null;",
+    });
+    const mod = await importModule('/__lerret/asset/client-plan/overview.jsx?h=1');
+    expect(mod.logo).toBe('lerret:/.lerret/_brand/logo.png');
+  });
+
   it('returns the same instance for the same URL and a fresh one for a new hash', async () => {
     const { store, importModule } = setup();
     store.postMessage({ type: 'REGISTER_MODULE', url: '/__lerret/asset/a.js?h=1', code: 'export const o = {};' });

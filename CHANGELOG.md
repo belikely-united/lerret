@@ -8,6 +8,11 @@ The published packages are [`@lerret/cli`](https://www.npmjs.com/package/@lerret
 
 ## [Unreleased]
 
+## @lerret/cli 0.5.10 — 2026-12-02
+
+### Fixed
+- **Assets that use `import.meta.url` render in the in-chat studio.** The authoring guide tells Claude to load a logo with `new URL('../_brand/logo.png', import.meta.url)`, but the in-chat studio runs assets as classic scripts, where `import.meta` is a syntax error ("Cannot use 'import.meta' outside a module"), so every such card showed an error. Each module now gets its own `import.meta.url`, and images it points at resolve to the project file.
+
 ## @lerret/cli 0.5.9 — 2026-12-02
 
 ### Fixed
